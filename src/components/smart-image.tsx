@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { buildImageCandidates } from '@/lib/utils';
+import { useEffect, useRef, useState } from 'react';
+import { buildImageCandidates, cn } from '@/lib/utils';
 
 interface SmartImageProps {
   /** 原始图片地址（未经代理加工，降级链由本组件按加载方式生成） */
@@ -18,8 +18,7 @@ interface SmartImageProps {
 /**
  * 带降级链的封面图组件：direct 模式按 buildImageCandidates 的顺序加载，
  * onError 逐级回退（豆瓣图：直连 → 公共镜像 → 内置代理）；
- * 全部失败后触发 onExhausted 并停止渲染，由调用方展示占位图。
- * referrerPolicy=no-referrer：不向图床暴露来源页，规避部分站点的 Referer 校验。
+ * 加载过程中展示微光骨架扫光，完成后平滑撤除（兼容浏览器缓存命中）。
  */
 export function SmartImage({
   url,
@@ -32,25 +31,45 @@ export function SmartImage({
 }: SmartImageProps) {
   const candidates = buildImageCandidates(url, mode, customProxy);
   const [idx, setIdx] = useState(0);
+  const [loaded, setLoaded] = useState(false);
+  const imgRef = useRef<HTMLImageElement>(null);
 
-  // 地址或加载方式变化时重置降级进度
-  useEffect(() => setIdx(0), [url, mode, customProxy]);
+  // 地址或加载方式变化时重置降级进度与加载状态
+  useEffect(() => {
+    setIdx(0);
+    setLoaded(false);
+  }, [url, mode, customProxy]);
+
+  const src = candidates[idx];
+
+  // 已命中缓存的图片可能不会再次触发 onLoad，挂载/换源后主动检查
+  useEffect(() => {
+    if (!src) return;
+    if (imgRef.current?.complete && imgRef.current.naturalWidth > 0) {
+      setLoaded(true);
+    }
+  }, [src]);
+
   useEffect(() => {
     if (idx >= candidates.length) onExhausted?.();
     // 候选数组随 url/mode 变化，length 是充分的稳定信号
   }, [idx, candidates.length, onExhausted]);
 
-  const src = candidates[idx];
   if (!src) return null;
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
+      ref={imgRef}
       src={src}
       alt={alt}
-      className={className}
+      className={cn(className, !loaded && 'poster-shimmer')}
       loading={loading}
       referrerPolicy="no-referrer"
-      onError={() => setIdx((i) => i + 1)}
+      onLoad={() => setLoaded(true)}
+      onError={() => {
+        setLoaded(false);
+        setIdx((i) => i + 1);
+      }}
     />
   );
 }

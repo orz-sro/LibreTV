@@ -559,11 +559,11 @@ function ResultsSkeleton() {
       {Array.from({ length: 6 }).map((_, i) => (
         // 结构对齐真实结果卡（左侧缩略图 + 右侧文字块），避免占位与真实卡片形状不符
         <div key={i} className="card flex h-28 overflow-hidden">
-          <div className="w-[105px] sm:w-[120px] shrink-0 bg-chip animate-pulse" />
+          <div className="w-[105px] sm:w-[120px] shrink-0 poster-shimmer" />
           <div className="flex-1 p-2.5 space-y-2">
-            <div className="h-4 w-3/4 rounded bg-chip animate-pulse" />
-            <div className="h-3 w-1/2 rounded bg-chip animate-pulse" />
-            <div className="h-3 w-full rounded bg-chip animate-pulse" />
+            <div className="h-4 w-3/4 rounded poster-shimmer" />
+            <div className="h-3 w-1/2 rounded poster-shimmer" />
+            <div className="h-3 w-full rounded poster-shimmer" />
           </div>
         </div>
       ))}

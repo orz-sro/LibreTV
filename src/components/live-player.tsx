@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Artplayer from 'artplayer';
 import Hls, { type HlsConfig } from 'hls.js';
-import { Spinner } from './states';
+import { PLAYER_LOADING_HTML, Spinner } from './states';
 import { prefersTouchPointer } from '@/lib/touch-pointer';
 import { ART_DEFAULT_CONTROL_HIDE_MS, TOUCH_CONTROL_HIDE_MS } from '@/lib/control-hide';
 import { attachVolumeBoost, type VolumeBoostHandle } from '@/lib/volume-boost';
@@ -326,7 +326,10 @@ export function LivePlayer({ url, title, onPrevChannel, onNextChannel, volumeBoo
       backdrop: true,
       playsInline: true,
       airplay: true,
-      theme: '#2563eb',
+      theme: '#00b8e6',
+      icons: {
+        loading: PLAYER_LOADING_HTML,
+      },
       controls,
       lang: navigator.language.toLowerCase().startsWith('zh') ? 'zh-cn' : 'en',
       moreVideoAttr: { playsInline: true },
@@ -438,8 +441,10 @@ export function LivePlayer({ url, title, onPrevChannel, onNextChannel, volumeBoo
         </div>
       )}
       {loading && !error && (
-        <div className="absolute inset-0 flex items-center justify-center bg-black/40 pointer-events-none">
-          <Spinner size="lg" tone="onDark" />
+        <div className="absolute inset-0 flex items-center justify-center bg-black/35 pointer-events-none">
+          <div className="ltv-player-loader" role="status" aria-label="缓冲中">
+            <Spinner size="md" tone="onDark" />
+          </div>
         </div>
       )}
       {error && (

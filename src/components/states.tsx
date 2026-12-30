@@ -1,19 +1,30 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import { Icon, type IconName } from './icon';
 
 /**
  * 全站统一的状态呈现：加载中 / 空态 / 错误态。
- * 此前各处以 h-5/h-8/h-9 × border-2/3/4 的多种 spinner、
- * 「图标+标题」/「虚线框」/`❌` emoji / 纯文字四种空态混用，这里收敛为三个组件。
+ * 统一使用圆角双弧渐变 SVG 细环，匹配 LibreTV 品牌霓虹蓝→粉配色。
  */
 
+/** ArtPlayer `icons.loading` 共享 HTML：毛玻璃深色圆环 + 霓虹渐变缓冲弧 */
+export const PLAYER_LOADING_HTML =
+  '<div class="ltv-player-loader" role="status" aria-label="缓冲中">' +
+  '<svg class="ltv-loader-ring" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">' +
+  '<defs><linearGradient id="ltv-art-grad" x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">' +
+  '<stop offset="0%" stop-color="#00ccff"/><stop offset="100%" stop-color="#ff3c78"/>' +
+  '</linearGradient></defs>' +
+  '<circle cx="20" cy="20" r="16" stroke="rgba(255,255,255,0.14)" stroke-width="3"/>' +
+  '<path d="M20 4a16 16 0 0 1 16 16" stroke="url(#ltv-art-grad)" stroke-width="3" stroke-linecap="round"/>' +
+  '<path d="M20 36a16 16 0 0 1-11.3-4.7" stroke="rgba(0,204,255,0.45)" stroke-width="2.5" stroke-linecap="round"/>' +
+  '</svg></div>';
+
 const SPINNER_SIZE = {
-  sm: 'w-4 h-4 border-2',
-  md: 'w-8 h-8 border-4',
-  lg: 'w-9 h-9 border-4',
+  sm: 'w-4 h-4',
+  md: 'w-8 h-8',
+  lg: 'w-10 h-10',
 } as const;
 
 export function Spinner({
@@ -22,20 +33,49 @@ export function Spinner({
   className,
 }: {
   size?: keyof typeof SPINNER_SIZE;
-  /** onDark：播放器错误层等深色背景之上 */
+  /** onDark：播放器遮罩等深色背景之上 */
   tone?: 'default' | 'onDark';
   className?: string;
 }) {
+  const gradId = `ltv-sp-${useId().replace(/:/g, '')}`;
+  const isSmall = size === 'sm';
+  const strokeWidth = isSmall ? 3.5 : 3;
+  const trackColor = tone === 'onDark' ? 'rgba(255,255,255,0.16)' : 'rgba(var(--c-line), 0.7)';
+
   return (
     <span
-      className={cn(
-        'inline-block rounded-full animate-spin shrink-0',
-        SPINNER_SIZE[size],
-        tone === 'onDark' ? 'border-white/30 border-t-white' : 'border-line border-t-accent',
-        className
-      )}
+      className={cn('inline-flex items-center justify-center shrink-0', SPINNER_SIZE[size], className)}
       aria-hidden
-    />
+    >
+      <svg
+        className={cn('w-full h-full ltv-loader-ring', isSmall && 'ltv-loader-ring-sm')}
+        viewBox="0 0 40 40"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        <defs>
+          <linearGradient id={gradId} x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor={tone === 'onDark' ? '#33d6ff' : '#00ccff'} />
+            <stop offset="100%" stopColor={tone === 'onDark' ? '#ff5c8d' : '#ff3c78'} />
+          </linearGradient>
+        </defs>
+        <circle cx="20" cy="20" r="16" stroke={trackColor} strokeWidth={strokeWidth} />
+        <path
+          d="M20 4a16 16 0 0 1 16 16"
+          stroke={`url(#${gradId})`}
+          strokeWidth={strokeWidth}
+          strokeLinecap="round"
+        />
+        {!isSmall && (
+          <path
+            d="M20 36a16 16 0 0 1-11.3-4.7"
+            stroke={tone === 'onDark' ? 'rgba(51,214,255,0.45)' : 'rgba(0,204,255,0.35)'}
+            strokeWidth="2.4"
+            strokeLinecap="round"
+          />
+        )}
+      </svg>
+    </span>
   );
 }
 

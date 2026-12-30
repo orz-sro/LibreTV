@@ -37,12 +37,27 @@ export function useToast(): ToastContextValue {
   return useContext(ToastContext);
 }
 
-// 用实心底色（-solid，深一档）：保证白字对比度达标（普通语义色配白字仅 2-3:1）
-const TYPE_STYLES: Record<ToastType, string> = {
-  error: 'bg-danger-solid',
-  success: 'bg-success-solid',
-  info: 'bg-info-solid',
-  warning: 'bg-warning-solid',
+const TYPE_STYLES: Record<ToastType, { border: string; dot: string; text: string }> = {
+  error: {
+    border: 'border-danger/35',
+    dot: 'bg-danger',
+    text: 'text-danger',
+  },
+  success: {
+    border: 'border-success/35',
+    dot: 'bg-success',
+    text: 'text-success',
+  },
+  info: {
+    border: 'border-accent/35',
+    dot: 'bg-accent',
+    text: 'text-accent',
+  },
+  warning: {
+    border: 'border-warning/35',
+    dot: 'bg-warning',
+    text: 'text-warning',
+  },
 };
 
 export function ToastProvider({ children }: { children: ReactNode }) {
@@ -62,8 +77,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const toast = useCallback(
     (message: string, type: ToastType = 'info', options?: ToastOptions) => {
       const id = ++idRef.current;
-      const duration = options?.duration ?? (options?.action ? 6000 : 3000);
-      setItems((prev) => [...prev.slice(-3), { id, message, type, action: options?.action }]);
+      const duration = options?.duration ?? (options?.action ? 5500 : 2800);
+      setItems((prev) => {
+        if (prev.some((t) => t.message === message && t.type === type)) return prev;
+        return [...prev.slice(-2), { id, message, type, action: options?.action }];
+      });
       timersRef.current.set(
         id,
         setTimeout(() => {
@@ -78,32 +96,49 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={{ toast }}>
       {children}
-      <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[100] flex flex-col gap-2 items-center pointer-events-none">
-        {items.map((t) => (
-          <div
-            key={t.id}
-            // 读屏可见：错误用 alert（立即朗读），其余用 status（礼貌播报）
-            role={t.type === 'error' ? 'alert' : 'status'}
-            className={cn(
-              'px-4 py-2.5 rounded-lg shadow-lg text-white text-sm max-w-md animate-slide-up',
-              'flex items-center gap-3 pointer-events-auto',
-              TYPE_STYLES[t.type]
-            )}
-          >
-            <span>{t.message}</span>
-            {t.action && (
+      <div className="fixed bottom-5 inset-x-4 sm:left-auto sm:right-5 z-[100] flex flex-col gap-2 items-center sm:items-end pointer-events-none">
+        {items.map((t) => {
+          const style = TYPE_STYLES[t.type];
+          return (
+            <div
+              key={t.id}
+              // 读屏可见：错误用 alert（立即朗读），其余用 status（礼貌播报）
+              role={t.type === 'error' ? 'alert' : 'status'}
+              className={cn(
+                'px-3.5 py-2.5 rounded-xl border shadow-xl text-content text-xs sm:text-sm max-w-sm w-full sm:w-auto animate-slide-up',
+                'bg-surface/90 backdrop-blur-md flex items-center gap-2.5 pointer-events-auto',
+                style.border
+              )}
+            >
+              <span className={cn('w-2 h-2 rounded-full shrink-0', style.dot)} aria-hidden />
+              <span className="leading-snug flex-1 min-w-0">{t.message}</span>
+              {t.action && (
+                <button
+                  className={cn(
+                    'shrink-0 font-medium underline underline-offset-2 hover:opacity-80 transition-opacity',
+                    style.text
+                  )}
+                  onClick={() => {
+                    dismiss(t.id);
+                    t.action?.onClick();
+                  }}
+                >
+                  {t.action.label}
+                </button>
+              )}
               <button
-                className="shrink-0 font-medium underline underline-offset-2 hover:opacity-80 transition-opacity"
-                onClick={() => {
-                  dismiss(t.id);
-                  t.action?.onClick();
-                }}
+                type="button"
+                aria-label="关闭提示"
+                className="shrink-0 p-0.5 rounded text-faint hover:text-content hover:bg-hover transition-colors"
+                onClick={() => dismiss(t.id)}
               >
-                {t.action.label}
+                <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
               </button>
-            )}
-          </div>
-        ))}
+            </div>
+          );
+        })}
       </div>
     </ToastContext.Provider>
   );

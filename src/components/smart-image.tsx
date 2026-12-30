@@ -62,7 +62,7 @@ export function SmartImage({
       ref={imgRef}
       src={src}
       alt={alt}
-      className={cn(className, !loaded && 'poster-shimmer')}
+      className={cn(className, !loaded && 'poster-img-loading')}
       loading={loading}
       referrerPolicy="no-referrer"
       onLoad={() => setLoaded(true)}

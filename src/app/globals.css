@@ -71,12 +71,21 @@ body {
   @apply bg-page text-content antialiased;
 }
 
-/* 暗色主题：深蓝黑纵向渐变 + 极轻的青/粉角落氛围光晕 */
+/* 暗色主题：深蓝黑底色；氛围光晕放在独立 fixed 合成层，避免 background-attachment: fixed 触发整屏重绘 */
 .dark body {
+  background-color: rgb(11 16 26);
+}
+.dark body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
   background:
     radial-gradient(60% 45% at 12% 0%, rgba(0, 184, 230, 0.08), transparent 65%),
     radial-gradient(50% 40% at 88% 4%, rgba(255, 60, 120, 0.06), transparent 65%),
-    linear-gradient(180deg, rgb(11 16 26), rgb(17 24 36)) fixed;
+    linear-gradient(180deg, rgb(11 16 26), rgb(17 24 36));
+  transform: translateZ(0);
 }
 
 body {
@@ -162,32 +171,50 @@ body {
   50% { opacity: 0.55; box-shadow: 0 0 0 4px rgba(239, 68, 68, 0); }
 }
 
-/* 封面 / 骨架屏微光扫光（替代生硬的灰块闪烁） */
+/* 骨架屏微光扫光：改用 transform: translate3d 走 GPU 合成层，避免 background-position 主线程重绘卡顿 */
 .poster-shimmer {
+  position: relative;
+  overflow: hidden;
   background-color: rgb(var(--c-chip));
-  background-image: linear-gradient(
+}
+.poster-shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
     110deg,
     rgba(255, 255, 255, 0) 20%,
-    rgba(255, 255, 255, 0.45) 48%,
-    rgba(255, 255, 255, 0) 76%
+    rgba(255, 255, 255, 0.42) 50%,
+    rgba(255, 255, 255, 0) 80%
   );
-  background-size: 220% 100%;
-  background-repeat: no-repeat;
-  animation: poster-shimmer 1.55s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  transform: translate3d(-100%, 0, 0);
+  animation: poster-shimmer-gpu 1.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  will-change: transform;
 }
 .dark .poster-shimmer {
   background-color: rgb(22 32 46);
-  background-image: linear-gradient(
+}
+.dark .poster-shimmer::after {
+  background: linear-gradient(
     110deg,
-    rgba(0, 204, 255, 0) 18%,
-    rgba(56, 189, 248, 0.14) 46%,
-    rgba(255, 60, 120, 0.08) 56%,
+    rgba(0, 204, 255, 0) 20%,
+    rgba(56, 189, 248, 0.12) 48%,
+    rgba(255, 60, 120, 0.07) 58%,
     rgba(0, 204, 255, 0) 80%
   );
 }
-@keyframes poster-shimmer {
-  0% { background-position: 180% 0; }
-  100% { background-position: -60% 0; }
+@keyframes poster-shimmer-gpu {
+  100% { transform: translate3d(100%, 0, 0); }
+}
+
+/* <img> 元素本身不支持 ::after，未加载时只做轻量纯底色 + GPU 透明度呼吸 */
+.poster-img-loading {
+  background-color: rgb(var(--c-chip));
+  animation: poster-img-fade 1.6s ease-in-out infinite;
+}
+@keyframes poster-img-fade {
+  0%, 100% { opacity: 0.72; }
+  50% { opacity: 0.96; }
 }
 
 /* 播放器毛玻璃霓虹缓冲环（替换 ArtPlayer 默认老式灰色菊花） */
@@ -233,7 +260,8 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .poster-shimmer {
+  .poster-shimmer::after,
+  .poster-img-loading {
     animation: none;
   }
   .ltv-loader-ring {

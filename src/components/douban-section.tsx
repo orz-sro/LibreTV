@@ -185,6 +185,8 @@ function BangumiView({ onPick }: { onPick: (title: string) => void }) {
   const query = useQuery({
     queryKey: ['bangumi-calendar'],
     queryFn: ({ signal }) => api.bangumiCalendar(signal),
+    staleTime: 30 * 60_000,
+    gcTime: 60 * 60_000,
   });
 
   let items: DoubanItem[] = [];
@@ -238,6 +240,8 @@ function HotListView({ onPick }: { onPick: (title: string) => void }) {
   const query = useQuery({
     queryKey: ['hot-list', listId],
     queryFn: ({ signal }) => api.hotList(listId, signal),
+    staleTime: 30 * 60_000,
+    gcTime: 60 * 60_000,
   });
 
   const items = query.data?.items ?? [];

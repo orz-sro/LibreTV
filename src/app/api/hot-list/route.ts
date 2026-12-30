@@ -16,7 +16,11 @@ export async function GET(req: Request) {
 
   try {
     const items = await fetchHotList(id);
-    return NextResponse.json({ items });
+    // 鉴权接口只能用 private：浏览器缓存 30 分钟，24 小时内先用旧数据秒开并在后台刷新
+    return NextResponse.json(
+      { items },
+      { headers: { 'Cache-Control': 'private, max-age=1800, stale-while-revalidate=86400' } }
+    );
   } catch (err) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : '榜单获取失败' },

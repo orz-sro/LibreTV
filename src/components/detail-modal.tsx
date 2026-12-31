@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { api } from '@/lib/client-api';
 import type { SearchResultItem, VideoDetail } from '@/lib/types';
-import { buildWatchUrl } from '@/lib/utils';
+import { buildWatchUrl, stripHtmlText } from '@/lib/utils';
 import { formatRemarks } from '@/lib/remarks';
 import { episodeTooltip, getEpisodeLabels, hasLongEpisodeLabels } from '@/lib/episode-labels';
 import { SmartImage } from './smart-image';
@@ -119,6 +119,7 @@ export function DetailModal({ item, onClose }: { item: SearchResultItem | null; 
 
   // 备注与卡片同源，同样归一化，避免同一部剧在两处显示不同文案
   const remarks = formatRemarks(info?.remarks);
+  const cleanDesc = stripHtmlText(info?.desc);
   const metaRows = [
     info?.typeName && ['类型', info.typeName],
     info?.year && ['年份', info.year],
@@ -195,8 +196,8 @@ export function DetailModal({ item, onClose }: { item: SearchResultItem | null; 
                       ))}
                     </div>
                   )}
-                  {info?.desc && (
-                    <p className="text-sm text-muted leading-relaxed line-clamp-3">{info.desc}</p>
+                  {cleanDesc && (
+                    <p className="text-sm text-muted leading-relaxed line-clamp-3">{cleanDesc}</p>
                   )}
                 </div>
               </div>

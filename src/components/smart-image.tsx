@@ -64,6 +64,7 @@ export function SmartImage({
       alt={alt}
       className={cn(className, !loaded && 'poster-img-loading')}
       loading={loading}
+      decoding="async"
       referrerPolicy="no-referrer"
       onLoad={() => setLoaded(true)}
       onError={() => {

@@ -63,6 +63,8 @@ function DoubanView({ onPick }: { onPick: (title: string) => void }) {
     initialPageParam: 0,
     queryFn: ({ pageParam, signal }) => api.douban(type, tag, pageParam, RECOMMEND_PAGE_SIZE, signal),
     getNextPageParam: (last, pages, offset) => nextRecommendationOffset(last, pages, offset),
+    staleTime: 30 * 60_000,
+    gcTime: 60 * 60_000,
     retry: false,
   });
 

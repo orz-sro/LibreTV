@@ -7,8 +7,9 @@ import type { SourceConfig, VideoDetail } from '@/lib/types';
 
 export const runtime = 'nodejs';
 
-/** 详情结果短缓存：换源测速/多人观看同一影片时避免重复打上游 */
-const DETAIL_CACHE_TTL = 60 * 1000;
+/** 详情结果缓存：换源测速/返回详情弹窗时避免重复打上游 */
+const DETAIL_CACHE_TTL = 5 * 60 * 1000;
+const DETAIL_CACHE_HEADER = { 'Cache-Control': 'private, max-age=300, stale-while-revalidate=600' };
 
 function parseSource(raw: string | null): SourceConfig | null {
   if (!raw) return null;
@@ -48,7 +49,7 @@ export async function GET(req: Request) {
     const cacheKey = `detail:${source.url}|${detailRoot}|${id}`;
     const cached = getCache<VideoDetail>(cacheKey);
     if (cached) {
-      return NextResponse.json(cached);
+      return NextResponse.json(cached, { headers: DETAIL_CACHE_HEADER });
     }
 
     // 用户可控地址发起服务端请求，先过 SSRF 校验（协议白名单 + 内网/保留地址）
@@ -96,7 +97,7 @@ export async function GET(req: Request) {
       return NextResponse.json({ error: '未找到播放资源' }, { status: 404 });
     }
     setCache(cacheKey, resolved, DETAIL_CACHE_TTL);
-    return NextResponse.json(resolved);
+    return NextResponse.json(resolved, { headers: DETAIL_CACHE_HEADER });
   } catch (err) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : '获取详情失败' },

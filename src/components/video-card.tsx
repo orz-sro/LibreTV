@@ -8,6 +8,7 @@ import { compactRemarks, formatRemarks, inferGroupRemarks } from '@/lib/remarks'
 import { cn } from '@/lib/utils';
 import { SmartImage } from './smart-image';
 import { QualityBadge } from './quality-badge';
+import { FavoriteButton } from './favorites-strip';
 import { useQualityProbe } from './use-quality-probe';
 import { useInView } from './use-in-view';
 
@@ -440,6 +441,12 @@ export function DoubanCard({ item, onClick }: { item: { title: string; cover: st
             ★ {item.rating}
           </span>
         )}
+        <FavoriteButton
+          title={item.title}
+          cover={item.cover}
+          rating={item.rating}
+          className="absolute top-1.5 left-1.5"
+        />
       </div>
       <div className="p-2">
         <div className="text-xs font-medium text-content truncate" title={item.title}>

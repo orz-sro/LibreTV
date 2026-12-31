@@ -5,6 +5,8 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { Header } from '@/components/header';
 import { ContinueWatching } from '@/components/continue-watching';
+import { FavoritesStrip } from '@/components/favorites-strip';
+import { HeroBanner } from '@/components/hero-banner';
 import { RecommendSection } from '@/components/douban-section';
 import { DetailModal } from '@/components/detail-modal';
 import { AggregatedCard, aggregateResults } from '@/components/video-card';
@@ -64,6 +66,28 @@ function HomeContent() {
   useEffect(() => {
     if (urlQuery) setInput(urlQuery);
   }, [urlQuery]);
+
+  // 快捷命令：按 `/` 直接聚焦搜索框（不在输入框内、无修饰键时触发）
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      e.preventDefault();
+      inputRef.current?.focus();
+      inputRef.current?.select();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   // 源名回显：失败/停用提示里显示友好名称而非裸 key
   const sourceName = (key: string) =>
@@ -268,6 +292,14 @@ function HomeContent() {
                       : undefined
                   }
                 />
+                {!input && (
+                  <kbd
+                    aria-hidden
+                    className="hidden sm:inline-flex self-center mr-2 items-center justify-center min-w-[20px] h-5 px-1.5 rounded border border-line bg-surface/60 text-[10px] font-mono text-faint pointer-events-none"
+                  >
+                    /
+                  </kbd>
+                )}
                 {input && (
                   <button
                     type="button"
@@ -310,6 +342,15 @@ function HomeContent() {
               />
             )}
           </div>
+
+          {!urlQuery && (
+            <HotSearchChips
+              onPick={(title) => {
+                setInput(title);
+                runSearch(title);
+              }}
+            />
+          )}
         </section>
 
         {/* 搜索结果 */}
@@ -536,10 +577,22 @@ function HomeContent() {
           </section>
         )}
 
-        {/* 首页推荐与继续观看（有搜索时隐藏） */}
+        {/* 首页推荐与个人片单（有搜索时隐藏） */}
         {!urlQuery && (
           <>
+            <HeroBanner
+              onPick={(title) => {
+                setInput(title);
+                runSearch(title);
+              }}
+            />
             <ContinueWatching />
+            <FavoritesStrip
+              onPick={(title) => {
+                setInput(title);
+                runSearch(title);
+              }}
+            />
             <RecommendSection
               onPick={(title) => {
                 setInput(title);
@@ -553,6 +606,35 @@ function HomeContent() {
       <SiteFooter />
 
       <DetailModal item={detailItem} onClose={() => setDetailItem(null)} />
+    </div>
+  );
+}
+
+function HotSearchChips({ onPick }: { onPick: (title: string) => void }) {
+  const doubanEnabled = useAppStore((s) => s.doubanEnabled);
+  const query = useQuery({
+    queryKey: ['hot-list', 'douban_movie_weekly'],
+    queryFn: ({ signal }) => api.hotList('douban_movie_weekly', signal),
+    enabled: doubanEnabled,
+    staleTime: 30 * 60_000,
+    gcTime: 60 * 60_000,
+  });
+  const tags = (query.data?.items ?? []).slice(0, 6);
+  if (!doubanEnabled || tags.length === 0) return null;
+
+  return (
+    <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5 max-w-2xl">
+      <span className="text-[11px] text-faint mr-0.5">热搜</span>
+      {tags.map((item) => (
+        <button
+          key={item.id}
+          type="button"
+          onClick={() => onPick(item.title)}
+          className="px-2.5 py-0.5 rounded-full text-[11px] text-muted bg-chip/80 border border-line/80 hover:border-accent/40 hover:text-content hover:bg-hover transition-colors"
+        >
+          {item.title}
+        </button>
+      ))}
     </div>
   );
 }

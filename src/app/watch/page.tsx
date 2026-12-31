@@ -18,6 +18,8 @@ const PlayerShell = dynamic(() => import('@/components/player-shell').then((m) =
 import { EmptyState, LoadingState, Spinner } from '@/components/states';
 import { SwitchSourceModal } from '@/components/switch-source';
 import { SkipMarkPanel } from '@/components/skip-mark-panel';
+import { ShortcutsModal } from '@/components/shortcuts-modal';
+import { copyToClipboard } from '@/lib/clipboard';
 import {
   endingTailSeconds,
   skipMarkKey,
@@ -72,6 +74,7 @@ function WatchContent() {
   const [reversed, setReversed] = useState(false);
   const [switchOpen, setSwitchOpen] = useState(false);
   const [skipPanelOpen, setSkipPanelOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
   // 播放器对外暴露的精确时间读取接口（「记录当前」用），随播放器卸载置空
   const playerApiRef = useRef<PlayerSkipApi | null>(null);
   // 播放框：小屏「跳过标记」抽屉要按它的底边算剩余高度，避免压住画面
@@ -251,9 +254,21 @@ function WatchContent() {
     [markKey, toast]
   );
 
-  // Alt+←/→ 集数切换快捷键
+  // Alt+←/→ 集数切换与 `?` 快捷键速查弹窗
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const typing =
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable);
+      if (!typing && !e.ctrlKey && !e.metaKey && !e.altKey && e.key === '?') {
+        e.preventDefault();
+        setShortcutsOpen((v) => !v);
+        return;
+      }
       if (!e.altKey) return;
       if (e.key === 'ArrowLeft' && currentIndex > 0) {
         e.preventDefault();
@@ -308,6 +323,29 @@ function WatchContent() {
             </p>
           </div>
           <div className="ml-auto flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <button
+              type="button"
+              className="btn-ghost btn-sm"
+              title="复制当前剧集链接分享给朋友"
+              aria-label="分享当前剧集链接"
+              onClick={() => {
+                void copyToClipboard(window.location.href).then((ok) => {
+                  toast(ok ? '当前剧集链接已复制，发给朋友即可打开' : '复制失败，请检查浏览器权限', ok ? 'success' : 'error');
+                });
+              }}
+            >
+              <Icon name="link" className="w-4 h-4 sm:hidden" />
+              <span className="hidden sm:inline">分享</span>
+            </button>
+            <button
+              type="button"
+              className="hidden sm:inline-flex btn-ghost btn-sm !px-2 font-mono"
+              title="快捷键速查 (?)"
+              aria-label="打开快捷键速查"
+              onClick={() => setShortcutsOpen(true)}
+            >
+              ?
+            </button>
             <button
               className="btn-ghost btn-sm"
               onClick={() => {
@@ -497,7 +535,14 @@ function WatchContent() {
               </div>
             )}
             <p className="hidden md:block text-[10px] text-faint mt-3 leading-relaxed">
-              快捷键：空格 播放/暂停 · ←/→ 快退/快进 5s · ↑/↓ 音量 · F 全屏 · Alt+←/→ 切换集数
+              快捷键：空格 播放/暂停 · ←/→ 快退/快进 5s · F 全屏 ·{' '}
+              <button
+                type="button"
+                onClick={() => setShortcutsOpen(true)}
+                className="text-accent hover:underline"
+              >
+                按 ? 查看全部
+              </button>
             </p>
           </aside>
         </div>
@@ -512,6 +557,7 @@ function WatchContent() {
           onClose={() => setSwitchOpen(false)}
         />
       )}
+      <ShortcutsModal open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
     </div>
   );
 }

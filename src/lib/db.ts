@@ -76,6 +76,16 @@ export interface DownloadTaskEntry {
   updatedAt: number;
 }
 
+export interface FavoriteEntry {
+  /** 主键：归一化标题（跨推荐榜与多源搜索结果保持一致） */
+  id: string;
+  title: string;
+  cover?: string;
+  rating?: string;
+  isTv?: boolean;
+  addedAt: number;
+}
+
 export const db = new Dexie('libretv') as Dexie & {
   history: EntityTable<HistoryEntry, 'id'>;
   progress: EntityTable<ProgressEntry, 'key'>;
@@ -83,6 +93,7 @@ export const db = new Dexie('libretv') as Dexie & {
   liveProbe: EntityTable<LiveProbeEntry & { url: string }, 'url'>;
   segmentMeta: EntityTable<SegmentMetaEntry, 'key'>;
   downloads: EntityTable<DownloadTaskEntry, 'id'>;
+  favorites: EntityTable<FavoriteEntry, 'id'>;
 };
 
 db.version(1).stores({
@@ -100,6 +111,11 @@ db.version(2).stores({
 db.version(3).stores({
   segmentMeta: 'key, episodeKey, lastAccess',
   downloads: 'id, createdAt',
+});
+
+// v4：本地「我的收藏 / 想看」片单（仅新增表，兼容全部旧数据）
+db.version(4).stores({
+  favorites: 'id, addedAt',
 });
 
 export const MAX_HISTORY = 100;
@@ -192,6 +208,45 @@ export async function clearSearchHistory(): Promise<void> {
 export async function restoreSearchHistory(entries: SearchHistoryEntry[]): Promise<void> {
   if (entries.length === 0) return;
   await db.searchHistory.bulkPut(entries);
+}
+
+// —— 我的收藏 / 想看片单 ——
+
+export const MAX_FAVORITES = 200;
+
+export function favoriteIdOf(title: string): string {
+  return title.trim().toLowerCase();
+}
+
+export async function toggleFavorite(entry: Omit<FavoriteEntry, 'id' | 'addedAt'>): Promise<boolean> {
+  const title = entry.title.trim();
+  const id = favoriteIdOf(title);
+  if (!id) return false;
+  const existing = await db.favorites.get(id);
+  if (existing) {
+    await db.favorites.delete(id);
+    return false;
+  }
+  await db.favorites.put({
+    ...entry,
+    title,
+    id,
+    addedAt: Date.now(),
+  });
+  const count = await db.favorites.count();
+  if (count > MAX_FAVORITES) {
+    const oldest = await db.favorites.orderBy('addedAt').limit(count - MAX_FAVORITES).toArray();
+    await db.favorites.bulkDelete(oldest.map((o) => o.id));
+  }
+  return true;
+}
+
+export async function removeFavorite(id: string): Promise<void> {
+  await db.favorites.delete(id);
+}
+
+export async function upsertFavorite(entry: FavoriteEntry): Promise<void> {
+  await db.favorites.put(entry);
 }
 
 // —— 直播测活缓存（TTL 过滤由调用方负责，本层只管存取） ——

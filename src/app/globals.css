@@ -238,6 +238,11 @@ body {
   height: 34px;
   animation: ltv-spin 0.9s linear infinite;
 }
+.ltv-loader-ring,
+.ltv-loader-ring circle,
+.ltv-loader-ring path {
+  fill: none !important;
+}
 .ltv-loader-ring-sm {
   width: 16px;
   height: 16px;

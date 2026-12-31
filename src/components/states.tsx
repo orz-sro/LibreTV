@@ -16,9 +16,9 @@ export const PLAYER_LOADING_HTML =
   '<defs><linearGradient id="ltv-art-grad" x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">' +
   '<stop offset="0%" stop-color="#00ccff"/><stop offset="100%" stop-color="#ff3c78"/>' +
   '</linearGradient></defs>' +
-  '<circle cx="20" cy="20" r="16" stroke="rgba(255,255,255,0.14)" stroke-width="3"/>' +
-  '<path d="M20 4a16 16 0 0 1 16 16" stroke="url(#ltv-art-grad)" stroke-width="3" stroke-linecap="round"/>' +
-  '<path d="M20 36a16 16 0 0 1-11.3-4.7" stroke="rgba(0,204,255,0.45)" stroke-width="2.5" stroke-linecap="round"/>' +
+  '<circle cx="20" cy="20" r="16" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="3"/>' +
+  '<path d="M20 4a16 16 0 0 1 16 16" fill="none" stroke="url(#ltv-art-grad)" stroke-width="3" stroke-linecap="round"/>' +
+  '<path d="M20 36a16 16 0 0 1-11.3-4.7" fill="none" stroke="rgba(0,204,255,0.45)" stroke-width="2.5" stroke-linecap="round"/>' +
   '</svg></div>';
 
 const SPINNER_SIZE = {
@@ -59,9 +59,10 @@ export function Spinner({
             <stop offset="100%" stopColor={tone === 'onDark' ? '#ff5c8d' : '#ff3c78'} />
           </linearGradient>
         </defs>
-        <circle cx="20" cy="20" r="16" stroke={trackColor} strokeWidth={strokeWidth} />
+        <circle cx="20" cy="20" r="16" fill="none" stroke={trackColor} strokeWidth={strokeWidth} />
         <path
           d="M20 4a16 16 0 0 1 16 16"
+          fill="none"
           stroke={`url(#${gradId})`}
           strokeWidth={strokeWidth}
           strokeLinecap="round"
@@ -69,6 +70,7 @@ export function Spinner({
         {!isSmall && (
           <path
             d="M20 36a16 16 0 0 1-11.3-4.7"
+            fill="none"
             stroke={tone === 'onDark' ? 'rgba(51,214,255,0.45)' : 'rgba(0,204,255,0.35)'}
             strokeWidth="2.4"
             strokeLinecap="round"

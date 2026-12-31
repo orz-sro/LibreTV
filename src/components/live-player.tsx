@@ -20,6 +20,31 @@ import { attachVolumeBoost, type VolumeBoostHandle } from '@/lib/volume-boost';
 
 /** 代理地址前缀（新旧形式 /api/live/stream/… 与 /api/live/stream?url=… 的共同前缀，用于防二次代理） */
 const STREAM_PROXY_PREFIX = '/api/live/stream';
+/** 会话级智能路由记忆：记住哪些域名在当前网络下必须走代理，避免每次都先直连失败一次 */
+const proxyPreferredHosts = new Set<string>();
+
+function getHostOf(url: string): string {
+  try {
+    return new URL(url).host.toLowerCase();
+  } catch {
+    return '';
+  }
+}
+
+function shouldPreferProxy(url: string): boolean {
+  if (!/^https?:\/\//i.test(url)) return false;
+  if (typeof window !== 'undefined' && window.location.protocol === 'https:' && /^http:\/\//i.test(url)) {
+    return true;
+  }
+  const host = getHostOf(url);
+  return Boolean(host && proxyPreferredHosts.has(host));
+}
+
+function markProxyPreferred(url: string): void {
+  const host = getHostOf(url);
+  if (host) proxyPreferredHosts.add(host);
+}
+
 /** 代理地址（查询串形式：路径里的 %2F 会被 EdgeOne 等网关归一化，查询串不受影响） */
 const STREAM_PROXY_BASE = '/api/live/stream?url=';
 
@@ -137,11 +162,12 @@ export function LivePlayer({ url, title, onPrevChannel, onNextChannel, volumeBoo
         nativeCleanup = null;
         if (disposed || destroyed) return;
         if (allowProxyFallback && !mediaUrl.startsWith(STREAM_PROXY_PREFIX)) {
-          showHint('直连失败，改用代理重试...');
+          showHint('正在切换更优线路...');
+          markProxyPreferred(url);
           setupNative(video, proxyUrl(url), false, failMessage);
           return;
         }
-        setError(failMessage || '该地址不是可播放的直播流（内容可能是文件或错误提示）');
+        setError(failMessage || '当前频道暂时无法播放，请换台或检查代理是否为规则模式');
       };
       video.addEventListener('error', onError);
       nativeCleanup = () => video.removeEventListener('error', onError);
@@ -204,14 +230,15 @@ export function LivePlayer({ url, title, onPrevChannel, onNextChannel, volumeBoo
             !mediaUrl.startsWith(STREAM_PROXY_PREFIX) &&
             (data.details === 'manifestLoadError' || data.type === Hls.ErrorTypes.NETWORK_ERROR)
           ) {
-            showHint('直连失败，改用代理重试...');
+            showHint('正在切换更优线路...');
+            markProxyPreferred(url);
             // 直播 manifest 重写需要本站前缀，交给代理通道
             setupHls(video, proxyUrl(url), 'proxy');
             return;
           }
-          // HLS 直连与代理均失败：可能是"无 .m3u8 后缀但内容是 MP4"的源，回退原生播放
-          showHint('HLS 解析失败，尝试原生播放...');
-          setupNative(video, url, true, `直播流加载失败${codeHint}，可能该频道已失效，请尝试其他频道`);
+          // HLS 直连与代理均失败：可能是"无 .m3u8 后缀但内容是 MP4"的源，静默回退原生播放
+          showHint('正在切换兼容模式...');
+          setupNative(video, url, true, `当前频道暂时无法加载${codeHint}，可换台或将代理切为规则模式`);
           return;
         }
         if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
@@ -265,11 +292,12 @@ export function LivePlayer({ url, title, onPrevChannel, onNextChannel, volumeBoo
       player.on(Mpegts.Events.ERROR, (errType: string) => {
         if (disposed || destroyed) return;
         if (!playbackStarted && allowProxyFallback && !mediaUrl.startsWith(STREAM_PROXY_PREFIX)) {
-          showHint('直连失败，改用代理重试...');
+          showHint('正在切换更优线路...');
+          markProxyPreferred(url);
           void setupFlv(video, proxyUrl(url), false);
           return;
         }
-        setError(`直播流加载失败（${errType}），请尝试其他频道`);
+        setError(`当前频道暂时无法加载（${errType}），请换台或将代理切为规则模式`);
       });
       player.play().catch(() => {});
     };
@@ -335,13 +363,26 @@ export function LivePlayer({ url, title, onPrevChannel, onNextChannel, volumeBoo
       moreVideoAttr: { playsInline: true },
       customType: {
         m3u8: (video: HTMLVideoElement) => {
-          setupHls(video, url, 'direct');
+          // HTTPS 页面下的 HTTP 流或已知需代理的域名：跳过必败直连，直接走代理
+          if (shouldPreferProxy(url)) {
+            setupHls(video, proxyUrl(url), 'proxy');
+          } else {
+            setupHls(video, url, 'direct');
+          }
         },
         flv: (video: HTMLVideoElement) => {
-          void setupFlv(video, url, true);
+          if (shouldPreferProxy(url)) {
+            void setupFlv(video, proxyUrl(url), false);
+          } else {
+            void setupFlv(video, url, true);
+          }
         },
         mp4: (video: HTMLVideoElement) => {
-          setupNative(video, url, true);
+          if (shouldPreferProxy(url)) {
+            setupNative(video, proxyUrl(url), false);
+          } else {
+            setupNative(video, url, true);
+          }
         },
       },
     });

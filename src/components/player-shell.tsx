@@ -35,6 +35,28 @@ import {
 /** 片段时间统一保留 1 位小数：与面板展示保持一致，避免浮点尾巴 */
 const round1 = (v: number) => Math.round(v * 10) / 10;
 
+/** 会话级智能路由记忆：记住当前网络下必须走代理的域名，减少无意义的直连等待 */
+const vodProxyPreferredHosts = new Set<string>();
+
+function getVodHost(url: string): string {
+  try {
+    return new URL(url).host.toLowerCase();
+  } catch {
+    return '';
+  }
+}
+
+function resolveSmartVodUrl(url: string): { url: string; usedProxy: boolean } {
+  if (!/^https?:\/\//i.test(url)) return { url, usedProxy: false };
+  const isMixedContent =
+    typeof window !== 'undefined' && window.location.protocol === 'https:' && /^http:\/\//i.test(url);
+  const host = getVodHost(url);
+  if (isMixedContent || (host && vodProxyPreferredHosts.has(host))) {
+    return { url: `/api/proxy?url=${encodeURIComponent(url)}`, usedProxy: true };
+  }
+  return { url, usedProxy: false };
+}
+
 /**
  * 播放器外壳：ArtPlayer + hls.js（旧版 player.js 的 React 化）。
  * 保留：广告分片过滤、自动连播回调、进度回调、快捷键、移动端长按倍速、错误恢复。
@@ -420,11 +442,16 @@ export function PlayerShell({
     restoreCleanupRef.current = null;
     hlsRef.current?.destroy();
     hlsRef.current = null;
-    currentMediaUrlRef.current = mediaUrl;
-    const triggerRestore = attachRestoreListeners(video, mediaUrl);
+    const routed = allowProxyFallback && !mediaUrl.startsWith('/api/proxy')
+      ? resolveSmartVodUrl(mediaUrl)
+      : { url: mediaUrl, usedProxy: mediaUrl.startsWith('/api/proxy') };
+    const effectiveUrl = routed.url;
+    const canFallbackToProxy = allowProxyFallback && !routed.usedProxy;
+    currentMediaUrlRef.current = effectiveUrl;
+    const triggerRestore = attachRestoreListeners(video, effectiveUrl);
 
-    if (isNativeMediaUrl(mediaUrl)) {
-      video.src = mediaUrl;
+    if (isNativeMediaUrl(effectiveUrl)) {
+      video.src = effectiveUrl;
       video.load();
       video.play().catch(() => {});
       return;
@@ -432,7 +459,7 @@ export function PlayerShell({
 
     const hls = new Hls(buildHlsConfig());
     hlsRef.current = hls;
-    hls.loadSource(mediaUrl);
+    hls.loadSource(effectiveUrl);
     hls.attachMedia(video);
 
     hls.on(Hls.Events.MANIFEST_PARSED, () => {
@@ -467,23 +494,23 @@ export function PlayerShell({
         case 'ignore':
           break;
         case 'retry': {
-          // 前两次重试保留直连；达到退避阈值或清单级错误时升级为代理形式
-          // （同源 cookie 鉴权，规避 CORS/防盗链/分片被拒）
+          // 达到退避阈值或清单级错误时无感切换更优代理路线，并记住该域名
           if (
-            allowProxyFallback &&
-            !mediaUrl.startsWith('/api/proxy') &&
+            canFallbackToProxy &&
             (decision.attempt >= 2 || data.details === 'manifestLoadError')
           ) {
-            showHint('直连失败，改用代理重试...');
+            const host = getVodHost(mediaUrl);
+            if (host) vodProxyPreferredHosts.add(host);
+            showHint('正在切换更优线路...');
             setupHls(video, `/api/proxy?url=${encodeURIComponent(mediaUrl)}`, false);
             return;
           }
-          showHint(`${decision.reason}（第 ${decision.attempt} 次）...`);
+          showHint('缓冲中，正在重连...');
           recovery.schedule(decision.delayMs, () => hls.startLoad());
           break;
         }
         case 'recover-media': {
-          showHint(`${decision.reason}（第 ${decision.attempt} 次）...`);
+          showHint('正在恢复播放...');
           if (decision.swapAudio) hls.swapAudioCodec?.();
           hls.recoverMediaError();
           break;
@@ -493,10 +520,10 @@ export function PlayerShell({
           // 播放中失败走回调弹换源面板（父级未提供回调时同样 setError）
           const message = `${describeHlsError(data.type, data.details)}：${decision.reason}`;
           if (playbackStartedRef.current) {
-            showHint(message);
+            showHint('当前线路不稳定，建议切换资源');
             propsRef.current.onRequestSwitchSource?.(decision.reason);
           } else {
-            setError(`视频加载失败，${message}，请尝试其他视频源`);
+            setError(`暂时无法播放（${message}），请切换其他资源或检查代理是否为规则模式`);
           }
           break;
         }

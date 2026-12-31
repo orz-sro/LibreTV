@@ -1,12 +1,21 @@
 'use client';
 
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import { useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { ThemeToggle } from './theme';
-import { SourceManagerDrawer } from './source-manager';
-import { HistoryPanel } from './history-panel';
 import { requestShowDownloadManager } from './download-manager';
+
+// 大型抽屉按需懒加载：不打开设置/历史时完全不占用首屏 JS 与解析时间
+const SourceManagerDrawer = dynamic(
+  () => import('./source-manager').then((m) => m.SourceManagerDrawer),
+  { ssr: false }
+);
+const HistoryPanel = dynamic(
+  () => import('./history-panel').then((m) => m.HistoryPanel),
+  { ssr: false }
+);
 import { Icon, type IconName } from './icon';
 import { SearchHistoryDropdown, useSearchHistory } from './search-history';
 import { cn } from '@/lib/utils';
@@ -185,8 +194,8 @@ export function Header({ showSearch = false }: { showSearch?: boolean }) {
         )}
       </header>
 
-      <SourceManagerDrawer open={settingsOpen} onClose={() => setSettingsOpen(false)} />
-      <HistoryPanel open={historyOpen} onClose={() => setHistoryOpen(false)} />
+      {settingsOpen && <SourceManagerDrawer open={settingsOpen} onClose={() => setSettingsOpen(false)} />}
+      {historyOpen && <HistoryPanel open={historyOpen} onClose={() => setHistoryOpen(false)} />}
     </>
   );
 }

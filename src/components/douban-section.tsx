@@ -235,16 +235,17 @@ const HOT_LISTS = [
   { id: 'baidu_teleplay', label: '百度热播剧', accent: 'bg-success' },
 ];
 
-/** 影视热榜（60s API）：Netflix 式多排横向货架，一次展开全部 6 个榜单，告别孤零零的 8+2 空洞行 */
+/** 影视热榜（60s API）：前 2 排立刻加载，其余货架接近视口再拉取 + content-visibility 跳过屏外绘制 */
 function HotListView({ onPick }: { onPick: (title: string) => void }) {
   return (
     <div className="space-y-7">
-      {HOT_LISTS.map((shelf) => (
+      {HOT_LISTS.map((shelf, index) => (
         <HotListShelf
           key={shelf.id}
           id={shelf.id}
           label={shelf.label}
           accent={shelf.accent}
+          eager={index < 2}
           onPick={onPick}
         />
       ))}
@@ -262,17 +263,43 @@ function HotListShelf({
   id,
   label,
   accent,
+  eager = false,
   onPick,
 }: {
   id: string;
   label: string;
   accent: string;
+  eager?: boolean;
   onPick: (title: string) => void;
 }) {
+  const sectionRef = useRef<HTMLElement>(null);
   const rowRef = useRef<HTMLDivElement>(null);
+  const [activated, setActivated] = useState(eager);
+
+  useEffect(() => {
+    if (activated) return;
+    const el = sectionRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      setActivated(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setActivated(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '420px 0px' }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [activated]);
+
   const query = useQuery({
     queryKey: ['hot-list', id],
     queryFn: ({ signal }) => api.hotList(id, signal),
+    enabled: activated,
     staleTime: 30 * 60_000,
     gcTime: 60 * 60_000,
   });
@@ -288,7 +315,11 @@ function HotListShelf({
   };
 
   return (
-    <section aria-label={label}>
+    <section
+      ref={sectionRef}
+      aria-label={label}
+      style={{ contentVisibility: 'auto', containIntrinsicSize: '0 290px' }}
+    >
       <div className="flex items-center justify-between gap-2 mb-3">
         <div className="flex items-center gap-2">
           <span className={cn('inline-block w-1 h-4 rounded-full', accent)} aria-hidden />
@@ -323,7 +354,7 @@ function HotListShelf({
         )}
       </div>
 
-      {query.isLoading ? (
+      {!activated || query.isLoading ? (
         <div className="flex gap-3 overflow-hidden">
           {Array.from({ length: 8 }).map((_, i) => (
             <div key={i} className="w-[132px] sm:w-[152px] shrink-0">

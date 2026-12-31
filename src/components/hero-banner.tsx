@@ -68,7 +68,8 @@ export function HeroBanner({ onPick }: { onPick: (title: string) => void }) {
           mode={imageProxyMode}
           customProxy={customImageProxy}
           alt=""
-          loading="eager"
+          loading="lazy"
+          fetchPriority="low"
           className="w-full h-full object-cover scale-125 blur-3xl opacity-55"
         />
         <div className="absolute inset-0 bg-gradient-to-r from-[#0b101a]/95 via-[#0b101a]/65 to-[#0b101a]/20" />
@@ -133,7 +134,8 @@ export function HeroBanner({ onPick }: { onPick: (title: string) => void }) {
                 mode={imageProxyMode}
                 customProxy={customImageProxy}
                 alt={slides[(activeIndex + 1) % slides.length].title}
-                loading="eager"
+                loading="lazy"
+                fetchPriority="low"
                 className="w-full h-full object-cover"
               />
             </button>
@@ -151,6 +153,7 @@ export function HeroBanner({ onPick }: { onPick: (title: string) => void }) {
               customProxy={customImageProxy}
               alt={active.title}
               loading="eager"
+              fetchPriority="high"
               className="w-full h-full object-cover"
             />
           </button>

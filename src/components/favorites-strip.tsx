@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { createContext, useContext, useState, type ReactNode } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
   db,
@@ -15,7 +15,16 @@ import { useAppStore } from '@/lib/store';
 import { SmartImage } from './smart-image';
 import { useToast } from './toast';
 
-/** 可复用的收藏按钮（卡片角标 / Hero 横幅共用，实时订阅 IndexedDB） */
+/** 全站共享单次收藏 ID 集合订阅：避免 50 张卡片各自发起 50 次 IndexedDB 查询 */
+const FavoriteIdsContext = createContext<Set<string>>(new Set());
+
+export function FavoritesProvider({ children }: { children: ReactNode }) {
+  const rows = useLiveQuery(() => db.favorites.toCollection().primaryKeys(), []);
+  const ids = new Set<string>(rows ?? []);
+  return <FavoriteIdsContext.Provider value={ids}>{children}</FavoriteIdsContext.Provider>;
+}
+
+/** 可复用的收藏按钮（卡片角标 / Hero 横幅共用，零重复 DB 订阅） */
 export function FavoriteButton({
   title,
   cover,
@@ -32,8 +41,8 @@ export function FavoriteButton({
   className?: string;
 }) {
   const id = favoriteIdOf(title);
-  const existing = useLiveQuery(() => (id ? db.favorites.get(id) : undefined), [id]);
-  const saved = Boolean(existing);
+  const favoriteIds = useContext(FavoriteIdsContext);
+  const saved = Boolean(id && favoriteIds.has(id));
   const { toast } = useToast();
 
   const onToggle = (e: React.MouseEvent) => {

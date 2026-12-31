@@ -11,6 +11,7 @@ interface SmartImageProps {
   alt: string;
   className?: string;
   loading?: 'lazy' | 'eager';
+  fetchPriority?: 'high' | 'low' | 'auto';
   /** 候选链耗尽后回调，调用方切换占位图等兜底 UI */
   onExhausted?: () => void;
 }
@@ -27,6 +28,7 @@ export function SmartImage({
   alt,
   className,
   loading = 'lazy',
+  fetchPriority,
   onExhausted,
 }: SmartImageProps) {
   const candidates = buildImageCandidates(url, mode, customProxy);
@@ -65,6 +67,7 @@ export function SmartImage({
       className={cn(className, !loaded && 'poster-img-loading')}
       loading={loading}
       decoding="async"
+      fetchPriority={fetchPriority}
       referrerPolicy="no-referrer"
       onLoad={() => setLoaded(true)}
       onError={() => {

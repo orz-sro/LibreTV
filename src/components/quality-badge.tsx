@@ -70,14 +70,15 @@ export function QualityBadge({
         }}
         onKeyDown={(e) => e.stopPropagation()}
         className={cn(
-          'tag font-medium shrink-0 bg-warning/15 text-warning hover:bg-warning/25 transition-colors',
-          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-warning/40',
+          'tag group/qb shrink-0 text-faint/75 hover:bg-hover hover:text-content transition-colors',
+          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40',
           className
         )}
         title={view.title}
         aria-label={`本次没测到画质${view.reason ? `（${view.reason}）` : ''}，点击重试`}
       >
-        {view.label ?? '未测到'}
+        <span className="group-hover/qb:hidden">{showReason ? view.label ?? '未测到' : '—'}</span>
+        <span className="hidden group-hover/qb:inline">{showReason ? view.label ?? '重试' : '重试'}</span>
         {showReason && view.reason && <span className="ml-0.5 opacity-80">·{view.reason}</span>}
       </button>
     );
@@ -85,10 +86,10 @@ export function QualityBadge({
 
   return (
     <span
-      className={cn('tag shrink-0', view.kind === 'failed' ? 'bg-warning/15 text-warning' : 'bg-chip text-faint', className)}
+      className={cn('tag shrink-0 text-faint/70', showReason && 'bg-chip/60', className)}
       title={view.title}
     >
-      {view.kind === 'failed' ? view.label ?? '未测到' : '未知'}
+      {showReason ? (view.kind === 'failed' ? view.label ?? '未测到' : '未知') : '—'}
       {showReason && view.reason && <span className="ml-0.5 opacity-80">·{view.reason}</span>}
     </span>
   );

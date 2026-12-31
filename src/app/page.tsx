@@ -58,6 +58,7 @@ function HomeContent() {
   const subscriptions = useAppStore((s) => s.subscriptions);
   const [input, setInput] = useState(urlQuery);
   const [detailItem, setDetailItem] = useState<SearchResultItem | null>(null);
+  const [showSourceDiagnostics, setShowSourceDiagnostics] = useState(false);
   /** 流式搜索中已结算的源（data 就绪前用于增量渲染） */
   const [streamedOutcomes, setStreamedOutcomes] = useState<SourceSearchOutcome[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -212,6 +213,15 @@ function HomeContent() {
   const visibleGroups = useMemo(() => filteredGroups.slice(0, visibleCount), [filteredGroups, visibleCount]);
   useEffect(() => setVisibleCount(RESULT_PAGE_SIZE), [filteredGroups]);
 
+  // 合并并去重失败源与自动暂停源，平时折叠在「异常源」按钮里避免两排大灰框重复刷屏
+  const failedSourceKeys = useMemo(() => {
+    const keys = new Set<string>();
+    for (const f of failures) keys.add(f.sourceKey);
+    for (const k of disabledSources) keys.add(k);
+    return [...keys];
+  }, [failures, disabledSources]);
+  const issueCount = failedSourceKeys.length + offSubscriptionSources.length;
+
   return (
     <div className="min-h-screen flex flex-col">
       <Header />
@@ -349,7 +359,7 @@ function HomeContent() {
         {/* 搜索结果 */}
         {urlQuery && (
           <section aria-label="搜索结果" className="mb-10">
-            <div className="flex items-center justify-between mb-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
               <h2 className="text-sm text-muted">
                 “<span className="text-content">{urlQuery}</span>” 的搜索结果
                 {isSearching ? (
@@ -362,36 +372,52 @@ function HomeContent() {
                       （
                       {filtersActive ? `显示 ${filteredGroups.length} / ${groups.length} 部影片` : `${groups.length} 部影片`}
                       {' · '}
-                      {list.length} 条结果{failures.length > 0 && `，${failures.length} 个源失败`}）
+                      {list.length} 条结果）
                     </span>
                   )
                 )}
               </h2>
+              {issueCount > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setShowSourceDiagnostics((v) => !v)}
+                  className="inline-flex items-center gap-1 text-[11px] text-faint hover:text-content transition-colors"
+                >
+                  <span>{showSourceDiagnostics ? '收起' : `异常源 (${issueCount})`}</span>
+                  <svg
+                    className={cn('w-3 h-3 transition-transform', showSourceDiagnostics && 'rotate-180')}
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={2}
+                  >
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+                  </svg>
+                </button>
+              )}
             </div>
 
-            {failures.length > 0 && (
-              <div className="mb-3 text-xs bg-chip rounded-lg px-3 py-2 flex flex-wrap gap-x-3 gap-y-1">
-                <span className="text-faint">{isSearching ? '以下源暂时无响应：' : '部分点播源请求失败：'}</span>
-                {failures.map((f) => (
-                  <span key={f.sourceKey} className={f.timedOut ? 'text-warning' : 'text-faint'}>
-                    {f.timedOut ? '⏱' : '✗'} {sourceName(f.sourceKey)}
-                    {f.timedOut ? ' 超时' : ''}
-                  </span>
-                ))}
-              </div>
-            )}
-
-            {disabledSources.length > 0 && (
-              <div className="mb-3 text-xs text-faint bg-chip rounded-lg px-3 py-2">
-                {disabledSources.length} 个源因连续超时/失败已暂停参与搜索（临时停用的到期自动恢复，
-                长期停用的需在设置中手动恢复）：{disabledSources.map((key) => sourceName(key)).join('、')}
-              </div>
-            )}
-
-            {offSubscriptionSources.length > 0 && (
-              <div className="mb-3 text-xs text-faint bg-chip rounded-lg px-3 py-2">
-                {offSubscriptionSources.length} 个源所属的订阅已停用，未参与本次搜索（在设置 → 数据源订阅中可重新启用）：
-                {offSubscriptionSources.map((key) => sourceName(key)).join('、')}
+            {showSourceDiagnostics && issueCount > 0 && (
+              <div className="mb-3 rounded-lg border border-line bg-chip/70 px-3 py-2 text-xs text-faint space-y-1.5 animate-fade-in">
+                {failedSourceKeys.length > 0 && (
+                  <div className="flex flex-wrap gap-x-2.5 gap-y-1">
+                    <span className="text-muted">请求失败或已自动暂停：</span>
+                    {failedSourceKeys.map((key) => {
+                      const hit = failures.find((f) => f.sourceKey === key);
+                      return (
+                        <span key={key} className={hit?.timedOut ? 'text-warning' : 'text-faint'}>
+                          {hit?.timedOut ? '⏱' : '✗'} {sourceName(key)}
+                        </span>
+                      );
+                    })}
+                  </div>
+                )}
+                {offSubscriptionSources.length > 0 && (
+                  <div className="flex flex-wrap gap-x-2.5 gap-y-1">
+                    <span className="text-muted">所属订阅已停用：</span>
+                    <span>{offSubscriptionSources.map((key) => sourceName(key)).join('、')}</span>
+                  </div>
+                )}
               </div>
             )}
 

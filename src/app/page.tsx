@@ -236,11 +236,11 @@ function HomeContent() {
           />
         )}
 
-        {/* 搜索区 */}
-        <section className={cn('flex flex-col items-center', urlQuery ? 'mb-6' : 'mt-8 mb-8')}>
+        {/* 搜索区（紧凑影院布局：首屏同时看到搜索框 + Hero 横幅 + 继续观看） */}
+        <section className={cn('flex flex-col items-center', urlQuery ? 'mb-6' : 'mt-1 mb-5')}>
           {!urlQuery && (
-            <header className="text-center mb-6">
-              <h1 className="text-4xl sm:text-5xl font-bold brand-gradient">LibreTV</h1>
+            <header className="text-center mb-3">
+              <h1 className="text-2xl sm:text-3xl font-bold brand-gradient tracking-tight">LibreTV</h1>
             </header>
           )}
           {urlQuery && <h1 className="sr-only">LibreTV 视频搜索</h1>}
@@ -623,14 +623,14 @@ function HotSearchChips({ onPick }: { onPick: (title: string) => void }) {
   if (!doubanEnabled || tags.length === 0) return null;
 
   return (
-    <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5 max-w-2xl">
-      <span className="text-[11px] text-faint mr-0.5">热搜</span>
+    <div className="mt-2.5 flex items-center gap-1.5 max-w-2xl w-full overflow-x-auto pb-0.5 scrollbar-thin sm:justify-center">
+      <span className="text-[11px] text-faint mr-0.5 shrink-0">热搜</span>
       {tags.map((item) => (
         <button
           key={item.id}
           type="button"
           onClick={() => onPick(item.title)}
-          className="px-2.5 py-0.5 rounded-full text-[11px] text-muted bg-chip/80 border border-line/80 hover:border-accent/40 hover:text-content hover:bg-hover transition-colors"
+          className="shrink-0 px-2.5 py-0.5 rounded-full text-[11px] text-muted bg-chip/80 border border-line/80 hover:border-accent/40 hover:text-content hover:bg-hover transition-colors"
         >
           {item.title}
         </button>

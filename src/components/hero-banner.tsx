@@ -69,44 +69,44 @@ export function HeroBanner({ onPick }: { onPick: (title: string) => void }) {
           customProxy={customImageProxy}
           alt=""
           loading="eager"
-          className="w-full h-full object-cover scale-110 blur-2xl opacity-45"
+          className="w-full h-full object-cover scale-125 blur-3xl opacity-55"
         />
-        <div className="absolute inset-0 bg-gradient-to-r from-[#0b101a]/95 via-[#0b101a]/75 to-[#0b101a]/35" />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#0b101a]/90 via-transparent to-[#0b101a]/25" />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#0b101a]/95 via-[#0b101a]/65 to-[#0b101a]/20" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#0b101a]/95 via-transparent to-[#0b101a]/30" />
       </div>
 
       {/* 前景内容 */}
-      <div className="relative flex items-center justify-between gap-4 sm:gap-8 px-5 sm:px-8 py-6 sm:py-7 min-h-[210px] sm:min-h-[250px]">
-        <div className="flex-1 min-w-0">
+      <div className="relative flex items-center justify-between gap-6 sm:gap-10 px-6 sm:px-10 py-6 sm:py-8 min-h-[200px] sm:min-h-[248px]">
+        <div className="flex-1 min-w-0 max-w-xl">
           <div className="flex flex-wrap items-center gap-2 mb-3">
             <span className="inline-flex items-center gap-1 rounded-full bg-accent/20 border border-accent/40 px-2.5 py-0.5 text-[11px] font-semibold text-accent">
               <span className="tabular-nums">TOP {activeIndex + 1}</span>
-              <span className="opacity-70">· 本周热播</span>
+              <span className="opacity-75">· 本周电影榜</span>
             </span>
             {active.rating && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-black/50 border border-white/10 px-2.5 py-0.5 text-[11px] font-semibold text-rating tabular-nums">
+              <span className="inline-flex items-center gap-1 rounded-full bg-black/55 border border-white/15 px-2.5 py-0.5 text-[11px] font-semibold text-rating tabular-nums">
                 ★ {active.rating}
               </span>
             )}
+            <span className="inline-flex items-center rounded-full bg-white/10 border border-white/10 px-2.5 py-0.5 text-[11px] text-white/75">
+              精选推荐
+            </span>
           </div>
 
-          <h2 className="text-2xl sm:text-3xl font-bold text-white tracking-tight line-clamp-2 drop-shadow-sm">
+          <h2 className="text-3xl sm:text-4xl font-bold text-white tracking-tight line-clamp-2 drop-shadow-md leading-tight">
             {active.title}
           </h2>
-          <p className="mt-2 text-xs sm:text-sm text-white/65 max-w-md line-clamp-2">
-            来自本周热门电影榜单，点击即可跨源搜索并选择最流畅线路播放
-          </p>
 
-          <div className="mt-5 flex flex-wrap items-center gap-2.5">
+          <div className="mt-5 flex flex-wrap items-center gap-3">
             <button
               type="button"
               onClick={() => onPick(active.title)}
-              className="inline-flex items-center gap-2 rounded-full bg-accent hover:bg-accent-hover text-on-accent font-semibold text-xs sm:text-sm px-5 py-2 shadow-lg shadow-accent/20 transition-all active:scale-[0.98]"
+              className="inline-flex items-center gap-2 rounded-full bg-accent hover:bg-accent-hover text-on-accent font-semibold text-xs sm:text-sm px-5 py-2.5 shadow-lg shadow-accent/25 transition-all active:scale-[0.98]"
             >
               <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden>
                 <path d="M8 5v14l11-7z" />
               </svg>
-              立即搜索播放
+              立即观看
             </button>
             <FavoriteButton
               variant="button"
@@ -118,23 +118,43 @@ export function HeroBanner({ onPick }: { onPick: (title: string) => void }) {
           </div>
         </div>
 
-        {/* 右侧高清竖版剧照（窄屏收起保留清爽） */}
-        <button
-          type="button"
-          onClick={() => onPick(active.title)}
-          aria-label={`搜索 ${active.title}`}
-          className="hidden sm:block shrink-0 w-[124px] md:w-[144px] aspect-[2/3] rounded-xl overflow-hidden border border-white/15 shadow-2xl transition-transform duration-300 hover:scale-[1.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-        >
-          <SmartImage
-            key={`poster-${active.id}`}
-            url={active.cover}
-            mode={imageProxyMode}
-            customProxy={customImageProxy}
-            alt={active.title}
-            loading="eager"
-            className="w-full h-full object-cover"
-          />
-        </button>
+        {/* 右侧高清竖版剧照（双层微倾斜叠卡感，消除单张贴边感） */}
+        <div className="hidden sm:flex items-center gap-3 shrink-0">
+          {slides.length > 1 && (
+            <button
+              type="button"
+              onClick={() => go(1)}
+              aria-label={`下一部：${slides[(activeIndex + 1) % slides.length].title}`}
+              className="hidden md:block w-[92px] aspect-[2/3] rounded-xl overflow-hidden border border-white/10 opacity-50 hover:opacity-80 scale-95 transition-all duration-300 shadow-lg"
+            >
+              <SmartImage
+                key={`next-${slides[(activeIndex + 1) % slides.length].id}`}
+                url={slides[(activeIndex + 1) % slides.length].cover}
+                mode={imageProxyMode}
+                customProxy={customImageProxy}
+                alt={slides[(activeIndex + 1) % slides.length].title}
+                loading="eager"
+                className="w-full h-full object-cover"
+              />
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => onPick(active.title)}
+            aria-label={`观看 ${active.title}`}
+            className="w-[128px] md:w-[152px] aspect-[2/3] rounded-xl overflow-hidden border border-white/20 shadow-2xl ring-1 ring-black/40 transition-transform duration-300 hover:scale-[1.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            <SmartImage
+              key={`poster-${active.id}`}
+              url={active.cover}
+              mode={imageProxyMode}
+              customProxy={customImageProxy}
+              alt={active.title}
+              loading="eager"
+              className="w-full h-full object-cover"
+            />
+          </button>
+        </div>
       </div>
 
       {/* 左右切换 + 底部进度指示点 */}

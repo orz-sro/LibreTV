@@ -18,10 +18,25 @@ const MAX_CONTINUE_ITEMS = 12;
  * 无观看记录时返回 null，不占任何首屏空间。
  */
 export function ContinueWatching() {
-  const history = useLiveQuery(
-    () => db.history.orderBy('timestamp').reverse().limit(MAX_CONTINUE_ITEMS).toArray(),
+  const rawHistory = useLiveQuery(
+    () => db.history.orderBy('timestamp').reverse().limit(40).toArray(),
     []
   );
+
+  // 按归一化片名去重：同一部片换源看过多次时只保留最新那一条
+  const history = (() => {
+    if (!rawHistory) return undefined;
+    const seen = new Set<string>();
+    const out: HistoryEntry[] = [];
+    for (const item of rawHistory) {
+      const key = item.title.trim().toLowerCase();
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      out.push(item);
+      if (out.length >= MAX_CONTINUE_ITEMS) break;
+    }
+    return out;
+  })();
 
   if (!history || history.length === 0) return null;
 

@@ -225,45 +225,132 @@ function BangumiView({ onPick }: { onPick: (title: string) => void }) {
 }
 
 const HOT_LISTS = [
-  { id: 'douban_movie_weekly', label: '电影周榜' },
-  { id: 'douban_tv_chinese', label: '国产剧周榜' },
-  { id: 'douban_tv_global', label: '海外剧周榜' },
-  { id: 'douban_show_chinese', label: '国内综艺' },
-  { id: 'douban_show_global', label: '海外综艺' },
-  { id: 'baidu_teleplay', label: '百度热播剧' },
+  { id: 'douban_movie_weekly', label: '电影周榜', accent: 'bg-accent' },
+  { id: 'douban_tv_chinese', label: '国产剧周榜', accent: 'bg-pink-500' },
+  { id: 'douban_tv_global', label: '海外剧周榜', accent: 'bg-purple-400' },
+  { id: 'douban_show_chinese', label: '国内综艺', accent: 'bg-rating' },
+  { id: 'douban_show_global', label: '海外综艺', accent: 'bg-info' },
+  { id: 'baidu_teleplay', label: '百度热播剧', accent: 'bg-success' },
 ];
 
-/** 影视热榜（60s API）：豆瓣五个周榜 + 百度热播剧，chips 切换 */
+/** 影视热榜（60s API）：Netflix 式多排横向货架，一次展开全部 6 个榜单，告别孤零零的 8+2 空洞行 */
 function HotListView({ onPick }: { onPick: (title: string) => void }) {
-  const [listId, setListId] = useState(HOT_LISTS[0].id);
+  return (
+    <div className="space-y-7">
+      {HOT_LISTS.map((shelf) => (
+        <HotListShelf
+          key={shelf.id}
+          id={shelf.id}
+          label={shelf.label}
+          accent={shelf.accent}
+          onPick={onPick}
+        />
+      ))}
+    </div>
+  );
+}
 
+const RANK_BADGE_STYLES = [
+  'bg-gradient-to-br from-amber-300 to-amber-500 text-[#1a1300]',
+  'bg-gradient-to-br from-slate-200 to-slate-400 text-[#0f172a]',
+  'bg-gradient-to-br from-orange-300 to-amber-700 text-white',
+];
+
+function HotListShelf({
+  id,
+  label,
+  accent,
+  onPick,
+}: {
+  id: string;
+  label: string;
+  accent: string;
+  onPick: (title: string) => void;
+}) {
+  const rowRef = useRef<HTMLDivElement>(null);
   const query = useQuery({
-    queryKey: ['hot-list', listId],
-    queryFn: ({ signal }) => api.hotList(listId, signal),
+    queryKey: ['hot-list', id],
+    queryFn: ({ signal }) => api.hotList(id, signal),
     staleTime: 30 * 60_000,
     gcTime: 60 * 60_000,
   });
 
   const items = query.data?.items ?? [];
 
+  if (query.isError) return null;
+
+  const scrollRow = (dir: -1 | 1) => {
+    const el = rowRef.current;
+    if (!el) return;
+    el.scrollBy({ left: dir * Math.max(320, el.clientWidth * 0.78), behavior: 'smooth' });
+  };
+
   return (
-    <section aria-label="影视榜单推荐">
-      <div className="flex flex-wrap gap-1.5 mb-4">
-        {HOT_LISTS.map((l) => (
-          <ChipButton key={l.id} active={listId === l.id} onClick={() => setListId(l.id)}>
-            {l.label}
-          </ChipButton>
-        ))}
+    <section aria-label={label}>
+      <div className="flex items-center justify-between gap-2 mb-3">
+        <div className="flex items-center gap-2">
+          <span className={cn('inline-block w-1 h-4 rounded-full', accent)} aria-hidden />
+          <h2 className="text-sm sm:text-[15px] font-semibold text-content">{label}</h2>
+          {items.length > 0 && (
+            <span className="text-[11px] text-faint tabular-nums">{items.length} 部</span>
+          )}
+        </div>
+        {items.length > 4 && (
+          <div className="hidden sm:flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => scrollRow(-1)}
+              aria-label={`向左滚动${label}`}
+              className="w-7 h-7 rounded-full flex items-center justify-center bg-chip border border-line text-muted hover:text-content hover:bg-hover transition-colors"
+            >
+              <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              onClick={() => scrollRow(1)}
+              aria-label={`向右滚动${label}`}
+              className="w-7 h-7 rounded-full flex items-center justify-center bg-chip border border-line text-muted hover:text-content hover:bg-hover transition-colors"
+            >
+              <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+              </svg>
+            </button>
+          </div>
+        )}
       </div>
 
-      {query.isError ? (
-        <p className="text-center text-sm text-faint py-8">推荐内容加载失败，可稍后重试或在设置中关闭</p>
-      ) : query.isLoading ? (
-        <GridSkeleton />
+      {query.isLoading ? (
+        <div className="flex gap-3 overflow-hidden">
+          {Array.from({ length: 8 }).map((_, i) => (
+            <div key={i} className="w-[132px] sm:w-[152px] shrink-0">
+              <div className="aspect-[2/3] rounded-xl poster-shimmer" />
+              <div className="h-3 w-4/5 mt-2 rounded poster-shimmer" />
+            </div>
+          ))}
+        </div>
       ) : (
-        <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-2.5">
-          {items.map((item) => (
-            <DoubanCard key={item.id} item={item} onClick={() => onPick(item.title)} />
+        <div
+          ref={rowRef}
+          className="flex gap-3 overflow-x-auto pt-2 pl-2 pb-2 -mx-2 px-2 scrollbar-thin snap-x snap-mandatory"
+        >
+          {items.map((item, idx) => (
+            <div key={item.id} className="relative w-[132px] sm:w-[152px] shrink-0 snap-start">
+              <DoubanCard item={item} onClick={() => onPick(item.title)} />
+              {idx < 3 && (
+                <span
+                  aria-label={`第 ${idx + 1} 名`}
+                  className={cn(
+                    'pointer-events-none absolute -top-1.5 -left-1.5 z-10 min-w-[22px] h-[22px] px-1.5 rounded-full',
+                    'flex items-center justify-center text-[10px] font-bold shadow-md ring-2 ring-page tabular-nums',
+                    RANK_BADGE_STYLES[idx]
+                  )}
+                >
+                  {idx + 1}
+                </span>
+              )}
+            </div>
           ))}
         </div>
       )}

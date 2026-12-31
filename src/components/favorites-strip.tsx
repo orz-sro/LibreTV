@@ -73,11 +73,11 @@ export function FavoriteButton({
       aria-label={saved ? `取消收藏 ${title}` : `收藏 ${title}`}
       title={saved ? '取消收藏' : '加入收藏 / 想看'}
       className={cn(
-        'w-7 h-7 rounded-full flex items-center justify-center transition-all backdrop-blur-sm',
+        'w-7 h-7 rounded-full flex items-center justify-center transition-all backdrop-blur-sm border border-white/15',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60',
         saved
-          ? 'bg-pink-500/85 text-white shadow-sm'
-          : 'bg-black/55 text-white/85 hover:bg-black/75 hover:text-white opacity-90 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100',
+          ? 'bg-pink-500/90 text-white border-pink-300/40 shadow-sm'
+          : 'bg-black/60 text-white/90 hover:bg-black/80 hover:text-white opacity-90 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100',
         className
       )}
     >
